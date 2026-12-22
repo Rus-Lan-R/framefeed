@@ -3,12 +3,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "resize": "node resize-covers.mjs",
     "build": "next build --webpack",
     "start": "node server.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
   }
 }

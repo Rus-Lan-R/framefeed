@@ -21,6 +21,12 @@ function resizeOnCdn({ src, width }) {
   return url.href
 }
 
+function resizedCover({ src, width }) {
+  return src.replace('/stock/', `/stock/sizes/${width}/`)
+}
+
+const stockLoader = process.env.NEXT_PUBLIC_STATIC_COVERS === '1' ? resizedCover : undefined
+
 function Cover({ post, detail, priority, eager }) {
   const video = post.medium === 'video'
   const original = video ? post.preview : post.url
@@ -35,11 +41,11 @@ function Cover({ post, detail, priority, eager }) {
   const responsive = post.credit && (local || cdn)
   const source = responsive && getImageProps({
     src, alt: post.title, width: 960, height: 1200, sizes,
-    loader: cdn ? resizeOnCdn : undefined,
+    loader: cdn ? resizeOnCdn : stockLoader,
   }).props
 
   return <picture>
-    {source && <source type="image/webp" srcSet={source.srcSet} sizes={sizes} />}
+    {source && <source type="image/webp" sizes={sizes} srcSet={source.srcSet} />}
     <img src={fallback} alt={post.title} width="540" height="675"
       loading={priority || eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'auto'} />
   </picture>
