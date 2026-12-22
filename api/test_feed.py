@@ -63,6 +63,31 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
                                         data={"csrf": self.user["csrf"]})
         self.assertEqual(result.status_code, 303)
 
+    async def test_enhanced_forms_keep_the_same_session_and_skip_redirects(self):
+        self.client.cookies.clear()
+        headers = {"Accept": "application/json"}
+
+        async def submit(path, **fields):
+            result = await self.client.post(path, headers=headers, data=fields)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.headers["cache-control"], "no-store")
+            return result.json()["location"]
+
+        self.assertEqual(await submit("/api/session?source=3"), "/sources/3")
+        csrf = (await self.get())["user"]["csrf"]
+        bad = await self.client.post("/api/sources/3/follow", headers=headers, data={"csrf": "bad"})
+        self.assertEqual(bad.status_code, 403)
+        for action in ("follow", "follow", "unfollow"):
+            location = await submit(f"/api/sources/3/{action}", csrf=csrf)
+            self.assertEqual(location, "/sources/3")
+            self.assertEqual((await self.get(source=3))["source"]["following"], action == "follow")
+
+        location = await submit("/api/posts", csrf=csrf, title="Sunrise", medium="photo",
+                                url="https://example.org/photo.jpg", categories=[3])
+        post = (await self.get())["posts"][0]
+        self.assertEqual(location, f"/posts/{post['id']}")
+        self.assertEqual(post["title"], "Sunrise")
+
     async def test_overlapping_sources(self):
         for source in (1, 3, 5, 1):
             await self.follow(source)

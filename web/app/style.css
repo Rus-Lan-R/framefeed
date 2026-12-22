@@ -1,4 +1,5 @@
 * { box-sizing: border-box }
+html { scrollbar-gutter: stable }
 body { margin: 0 auto; padding: 0 5vw 72px; max-width: 1560px; background: #faf9f5; color: #182a2b; font: 16px Arial, sans-serif }
 a { color: inherit; text-underline-offset: 4px }
 a:not(p a) { text-decoration: none }
@@ -11,13 +12,20 @@ button, summary, .more, .filters a { display: inline-block; padding: 12px 20px; 
 button:hover, summary:hover, .filters a:hover, .more:hover { background: #ad3b1c; color: white }
 .filters { gap: 8px; flex-wrap: wrap }
 .filters a, .secondary { color: inherit; background: transparent; border: 1px solid #bfc6bc }
-.heading { margin: 60px 0 32px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap }
+nav { min-width: 9em }
+header > form button, summary, .heading button { min-width: 8.5em; text-align: center }
+.heading button { padding-inline: 8px; border: 1px solid transparent }
+.heading .secondary { border-color: #bfc6bc }
+button:disabled { cursor: progress }
+form [role=alert] { display: block; color: #a53c1f; font-size: 14px; margin-top: 8px }
+header > form [role=alert], .heading [role=alert] { position: absolute; z-index: 1; top: 100%; right: 0; width: min(260px,90vw); padding: 12px; background: white; border-radius: 8px; box-shadow: 0 4px 16px #10242520 }
+.heading { position: relative; margin: 60px 0 32px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap }
 small { color: #a53c1f; text-transform: uppercase; font: bold 11px monospace; letter-spacing: 2px }
 h1, h2 { font-family: Georgia, serif; font-weight: 400; letter-spacing: -.055em; margin: 10px 0 0; line-height: 1.05; overflow-wrap: anywhere }
 h1 { font-size: clamp(46px,6.6vw,96px) }
 h2 { font-size: 32px }
 .gallery, .detail { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 48px 2vw }
-.detail { grid-template-columns: 1.75fr 1fr; gap: 5vw }
+.detail { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); gap: 5vw }
 .image, video { display: block; border-radius: 12px; overflow: hidden; background: #e5e6df; aspect-ratio: 4/5; width: 100% }
 img { display: block; width: 100%; height: 100%; object-fit: cover }
 .detail .image img, .detail video { object-fit: contain; max-height: 72vh }
@@ -28,7 +36,6 @@ time, .tags { font-weight: normal; color: #596763; font-size: 14px }
 .tags { margin-top: 14px; gap: 12px }
 .tags a::before { content: '#'; color: #b44021 }
 section p { padding-bottom: 20px; border-bottom: 1px solid #d3d6cd }
-.more { margin-top: 42px }
 details form { position: absolute; right: 0; top: 94%; z-index: 2; padding: 22px; width: min(390px,90vw); background: white; box-shadow: 0 12px 40px #10242520; border-radius: 12px }
 label, input:not([type=checkbox]), select { display: block; width: 100%; font: inherit; margin: 8px 0 16px }
 input:not([type=checkbox]), select, fieldset { padding: 10px; border: 1px solid #bfc6bc; border-radius: 6px }
@@ -36,7 +43,7 @@ fieldset { margin: 0 0 18px }
 fieldset label { display: inline; font-size: 14px; white-space: nowrap }
 @media (max-width: 860px) {
   .gallery { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .detail { grid-template-columns: 1fr }
+  .detail { grid-template-columns: minmax(0,1fr) }
 }
 @media (max-width: 580px) {
   .gallery { grid-template-columns: 1fr }
@@ -53,8 +60,8 @@ fieldset label { display: inline; font-size: 14px; white-space: nowrap }
 .play { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; color: #fff; background: #102425db; padding: 8px 12px; border-radius: 20px; font-size: 13px }
 .play::before { content: ''; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0 }
 .credit { display: inline-block; margin-top: 20px; font-size: 14px; color: #596763 }
-.pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 16px }
-.pager span:empty { display: none }
+.pager { display: grid; justify-items: center; text-align: center }
+.pager [role=status] { min-height: 42px; padding-top: 16px; color: #596763; font-size: 14px }
 @media (max-width: 580px) {
   .filters { gap: 6px }
   .filters a { padding: 10px 13px }

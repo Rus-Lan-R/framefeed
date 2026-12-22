@@ -2,32 +2,32 @@ import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
 import { notFound, redirect } from 'next/navigation'
 
+import ActionForm from '../action-form'
 import { Card, Link } from '../card'
 import Gallery from '../gallery'
+import PageTitle from '../page-title'
 import { absolute, api } from '../site'
 
-function SessionButton({ children, source }) {
+function SessionButton({ source }) {
   const action = source ? `/api/session?source=${source}` : '/api/session'
-  return <form action={action} method="post"><button>{children}</button></form>
+  return <ActionForm action={action} label={source ? 'Sign in to follow' : 'Start session'} />
 }
 
 function Follow({ source, user }) {
-  if (!user) return <SessionButton source={source.id}>Start a session to follow</SessionButton>
+  if (!user) return <SessionButton source={source.id} />
   const action = source.following ? 'unfollow' : 'follow'
   return (
-    <form action={`/api/sources/${source.id}/${action}`} method="post">
+    <ActionForm action={`/api/sources/${source.id}/${action}`}
+      label={source.following ? 'Unfollow' : 'Follow'} secondary={source.following}>
       <input type="hidden" name="csrf" value={user.csrf} />
-      <button className={source.following ? 'secondary' : ''}>
-        {source.following ? 'Unfollow' : 'Follow'}
-      </button>
-    </form>
+    </ActionForm>
   )
 }
 
 function Composer({ user, categories }) {
   return <details>
     <summary>+ New post</summary>
-    <form action="/api/posts" method="post">
+    <ActionForm action="/api/posts" label="Publish" navigate>
       <input type="hidden" name="csrf" value={user.csrf} />
       <label>Title<input name="title" maxLength="100" required /></label>
       <label>Media URL<input type="url" name="url" pattern="https://.+" placeholder="https://" required /></label>
@@ -36,8 +36,7 @@ function Composer({ user, categories }) {
         <legend>Choose at least one category</legend>
         {categories.map(c => <label key={c.id}><input name="categories" type="checkbox" value={c.id} /> {c.name}</label>)}
       </fieldset>
-      <button>Publish</button>
-    </form>
+    </ActionForm>
   </details>
 }
 
@@ -77,7 +76,8 @@ const load = cache(async (pathname, cursor) => {
   const title = source?.name ?? (detail ? posts[0].title : personal ? 'My feed' : 'Discover')
 
   query.delete('cursor')
-  return { ...data, path: pathname, type, personal, detail, title, cursor, query: query.toString() }
+  const pageTitle = source || detail ? `${title} · Framefeed` : 'Framefeed'
+  return { ...data, path: pathname, type, personal, detail, title, pageTitle, cursor, query: query.toString() }
 })
 
 async function readPage({ params, searchParams }) {
@@ -87,10 +87,9 @@ async function readPage({ params, searchParams }) {
 }
 
 export async function generateMetadata(props) {
-  const { title, path, personal, detail, source, posts, cursor } = await readPage(props)
-  if (personal) return { title: 'Framefeed', robots: { index: false, follow: false } }
+  const { title, pageTitle, path, personal, detail, source, posts, cursor } = await readPage(props)
+  if (personal) return { robots: { index: false, follow: false } }
   const first = posts[0]
-  const name = path === '/' ? 'Framefeed' : `${title} · Framefeed`
   const description = detail
     ? `${title}, a ${first.medium} shared by ${first.author}. See the post and discussion on Framefeed.`
     : source ? `Browse photos and videos ${source.kind === 'author' ? 'shared by' : 'in'} ${title} on Framefeed.`
@@ -99,14 +98,14 @@ export async function generateMetadata(props) {
   const image = first?.medium === 'video' ? first.preview : first?.url
   const images = image ? [absolute(image)] : []
   return {
-    title: name, description, alternates: { canonical: url },
-    openGraph: { title: name, description, url, siteName: 'Framefeed', type: 'website', images },
-    twitter: { card: 'summary_large_image', title: name, description, images },
+    description, alternates: { canonical: url },
+    openGraph: { title: pageTitle, description, url, siteName: 'Framefeed', type: 'website', images },
+    twitter: { card: 'summary_large_image', title: pageTitle, description, images },
   }
 }
 
 export default async function Page(props) {
-  const { user, categories, source, posts, next, comments, type, detail, personal, title, query, path, cursor } = await readPage(props)
+  const { user, categories, source, posts, next, comments, type, detail, personal, title, pageTitle, query, path, cursor } = await readPage(props)
   const post = posts[0]
   const schema = detail ? {
     '@context': 'https://schema.org', '@type': 'SocialMediaPosting',
@@ -117,6 +116,7 @@ export default async function Page(props) {
   } : null
 
   return <>
+    <PageTitle title={pageTitle} />
     {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />}
     <header>
       <Link className="brand" href="/"><i />Framefeed</Link>
@@ -124,7 +124,7 @@ export default async function Page(props) {
         <Link href="/" aria-current={!type ? 'page' : undefined}>Discover</Link>
         {user && <Link href="/feed" aria-current={personal ? 'page' : undefined}>My feed</Link>}
       </nav>
-      {user ? <Composer user={user} categories={categories} /> : <SessionButton>Start session</SessionButton>}
+      {user ? <Composer user={user} categories={categories} /> : <SessionButton />}
     </header>
     <main>
       <div className="heading">
@@ -136,8 +136,8 @@ export default async function Page(props) {
       {detail ? <div className="detail">
         <Card post={post} categories={categories} detail priority />
         <Comments items={comments} />
-      </div> : <Gallery key={`${path}:${cursor || ''}`} path={path} initial={posts}
-        next={next} categories={categories} query={query} />}
+      </div> : <Gallery key={`${path}:${cursor || ''}:${next || ''}`} path={path} initial={posts}
+        next={next} categories={categories} query={query} reader={personal ? user.id : null} />}
       {!posts.length && <p>{personal ? 'Follow an author or a category to see their posts here.' : 'No posts yet.'} <Link href="/">Explore posts</Link></p>}
     </main>
   </>

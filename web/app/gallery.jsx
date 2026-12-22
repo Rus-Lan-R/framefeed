@@ -3,9 +3,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Card, Link } from './card'
 
-export default function Gallery({ initial, next, categories, query, path }) {
-  const [posts, setPosts] = useState(initial)
-  const [cursor, setCursor] = useState(next)
+// Restore the full grid before the browser restores scroll on Back.
+const recent = new Map()
+
+export function clearPersonalPages() {
+  for (const key of recent.keys()) {
+    if (key.startsWith('/feed:')) recent.delete(key)
+  }
+}
+
+export default function Gallery({ initial, next, categories, query, path, reader }) {
+  const key = `${path}:${reader || ''}:${next}`
+  const [extra, setExtra] = useState(() => recent.get(key))
+  const posts = extra ? initial.concat(extra.posts) : initial
+  const cursor = extra ? extra.next : next
   const [status, setStatus] = useState('idle')
   const marker = useRef(null)
 
@@ -26,8 +37,11 @@ export default function Gallery({ initial, next, categories, query, path }) {
         if (!response.ok) throw new Error('Could not load posts')
         const page = await response.json()
         if (controller.signal.aborted) return
-        setPosts(current => current.concat(page.posts))
-        setCursor(page.next)
+        const loaded = { posts: [...(extra?.posts || []), ...page.posts], next: page.next }
+        recent.delete(key)
+        recent.set(key, loaded)
+        if (recent.size > 3) recent.delete(recent.keys().next().value)
+        setExtra(loaded)
         setStatus('idle')
       } catch {
         if (!controller.signal.aborted) setStatus('error')
@@ -38,7 +52,7 @@ export default function Gallery({ initial, next, categories, query, path }) {
       controller.abort()
       observer.disconnect()
     }
-  }, [cursor, posts.length, query])
+  }, [cursor, extra, key, posts.length, query])
 
   return <>
     <div className="gallery">

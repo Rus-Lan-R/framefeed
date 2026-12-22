@@ -7,7 +7,7 @@ from typing import Literal
 
 import httpx
 from fastapi import FastAPI, Form, HTTPException, Query, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 from pydantic import HttpUrl
@@ -60,11 +60,17 @@ async def viewer(db, request, csrf=None):
     return user
 
 
+def after_post(request: Request, location: str):
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"location": location}, headers={"Cache-Control": "no-store"})
+    return RedirectResponse(location, 303)
+
+
 @app.post("/api/session")
 async def start(request: Request, source: int | None = Query(None, gt=0, lt=2**63)):
     if request.headers.get("origin") != ORIGIN:
         raise HTTPException(403, "Unexpected origin")
-    response = RedirectResponse(f"/sources/{source}" if source else "/", 303)
+    response = after_post(request, f"/sources/{source}" if source else "/")
     token = secrets.token_urlsafe()
     async with app.state.pool.connection() as db:
         if await viewer(db, request):
@@ -94,7 +100,7 @@ async def follow(request: Request, source_id: int, action: Literal["follow", "un
         query = ("INSERT INTO follows VALUES (%s, %s) ON CONFLICT DO NOTHING"
                  if action == "follow" else "DELETE FROM follows WHERE reader_id = %s AND source_id = %s")
         await db.execute(query, (user["id"], source_id))
-    return RedirectResponse(f"/sources/{source_id}", 303)
+    return after_post(request, f"/sources/{source_id}")
 
 
 @app.post("/api/posts")
@@ -106,7 +112,7 @@ async def create(request: Request, title: str = Form(max_length=100), url: HttpU
     async with app.state.pool.connection() as db:
         user = await viewer(db, request, csrf)
         post = await publish(db, user["id"], title.strip(), medium, str(url), categories)
-    return RedirectResponse(f"/posts/{post}", 303)
+    return after_post(request, f"/posts/{post}")
 
 
 async def comments(post_id):
