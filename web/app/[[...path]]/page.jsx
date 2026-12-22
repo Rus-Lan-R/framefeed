@@ -1,5 +1,10 @@
 import { cookies, headers } from 'next/headers'
+import NextLink from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+
+function Link(props) {
+  return <NextLink {...props} prefetch={false} />
+}
 
 function SessionButton({ children, source }) {
   const action = source ? `/api/session?source=${source}` : '/api/session'
@@ -41,24 +46,24 @@ function Card({ post, categories, detail, priority }) {
   return <article>
     {post.medium === 'video'
       ? <video controls playsInline preload="none" aria-label={post.title} src={post.url} />
-      : <a className="image" href={href}>
+      : <Link className="image" href={href}>
           <img src={post.url} alt={post.title} loading={priority ? 'eager' : 'lazy'} />
-        </a>}
+        </Link>}
     <div className="meta">
-      <a href={`/sources/${post.author_id}`}>{post.author}</a>
+      <Link href={`/sources/${post.author_id}`}>{post.author}</Link>
       <time dateTime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-GB',
         { day: 'numeric', month: 'short', timeZone: 'UTC' })}</time>
     </div>
-    {!detail && <h2><a href={href}>{post.title}</a></h2>}
+    {!detail && <h2><Link href={href}>{post.title}</Link></h2>}
     <div className="tags">{categories.filter(c => post.categories.includes(c.id)).map(c =>
-      <a key={c.id} href={`/sources/${c.id}`}>{c.name}</a>)}</div>
+      <Link key={c.id} href={`/sources/${c.id}`}>{c.name}</Link>)}</div>
   </article>
 }
 
 function Comments({ items }) {
   return <section>
     <h2>Comments</h2>
-    {items === null ? <p>Comments are unavailable. <a href="?retry=1">Try again</a></p>
+    {items === null ? <p>Comments are unavailable. <Link href="?retry=1">Try again</Link></p>
       : items.length ? items.map((item, i) => <p key={i}>{item}</p>) : <p>No comments yet.</p>}
   </section>
 }
@@ -92,10 +97,10 @@ export default async function Page({ params, searchParams }) {
 
   return <>
     <header>
-      <a className="brand" href="/"><i />Framefeed</a>
+      <Link className="brand" href="/"><i />Framefeed</Link>
       <nav>
-        <a href="/" aria-current={!type ? 'page' : undefined}>Discover</a>
-        {user && <a href="/feed" aria-current={personal ? 'page' : undefined}>My feed</a>}
+        <Link href="/" aria-current={!type ? 'page' : undefined}>Discover</Link>
+        {user && <Link href="/feed" aria-current={personal ? 'page' : undefined}>My feed</Link>}
       </nav>
       {user ? <Composer user={user} categories={categories} /> : <SessionButton>Start session</SessionButton>}
     </header>
@@ -104,14 +109,14 @@ export default async function Page({ params, searchParams }) {
         <div><small>{source?.kind || (detail ? posts[0].medium : personal ? 'Following' : 'Recent work')}</small>
           <h1>{title}</h1></div>
         {source && <Follow user={user} source={source} />}
-        {!type && <div className="filters">{categories.map(c => <a key={c.id} href={`/sources/${c.id}`}>{c.name}</a>)}</div>}
+        {!type && <div className="filters">{categories.map(c => <Link key={c.id} href={`/sources/${c.id}`}>{c.name}</Link>)}</div>}
       </div>
       <div className={detail ? 'detail' : 'gallery'}>
         {posts.map((post, i) => <Card key={post.id} post={post} categories={categories} detail={detail} priority={i === 0} />)}
         {detail && <Comments items={comments} />}
       </div>
-      {!posts.length && <p>{personal ? 'Follow an author or a category to see their posts here.' : 'No posts yet.'} <a href="/">Explore posts</a></p>}
-      {next && <a className="more" href={`?cursor=${encodeURIComponent(next)}`}>Older posts ↓</a>}
+      {!posts.length && <p>{personal ? 'Follow an author or a category to see their posts here.' : 'No posts yet.'} <Link href="/">Explore posts</Link></p>}
+      {next && <Link className="more" href={`?cursor=${encodeURIComponent(next)}`}>Older posts ↓</Link>}
     </main>
   </>
 }
