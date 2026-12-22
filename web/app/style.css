@@ -50,9 +50,17 @@ section p { padding-bottom: 20px; border-bottom: 1px solid #d3d6cd }
 .byline { display: inline-flex; align-items: center; gap: 9px }
 .byline img, .profile { border-radius: 50%; width: 28px; height: 28px }
 .profile { width: 0.85em; height: 0.85em; margin-right: 0.2em; vertical-align: -0.08em }
-.image { position: relative }
+.image, .video-card { position: relative }
+.video-card .image { background: #213837 }
+.preview { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; pointer-events: none }
+.preview.visible { opacity: 1 }
+.video-card:has(.visible) span.play { visibility: hidden }
 .play { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; color: #fff; background: #102425db; padding: 8px 12px; border-radius: 20px; font-size: 13px }
 .play::before { content: ''; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0 }
+button.play { min-width: 78px; justify-content: center; min-height: 36px }
+button.play:hover { background: #182a2b }
+button.play:focus-visible { outline: 2px solid white; outline-offset: 2px }
+button.play[data-playing=true]::before { width: 4px; height: 10px; border: solid currentColor; border-width: 0 3px }
 .credit { display: inline-block; margin-top: 20px; font-size: 14px; color: #596763 }
 .pager { display: grid; justify-items: center; text-align: center }
 .pager [role=status] { min-height: 42px; padding-top: 16px; color: #596763; font-size: 14px }

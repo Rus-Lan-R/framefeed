@@ -1,7 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Card, Link } from './card'
+import { useActiveVideo } from './video-preview'
+
+const FeedCard = memo(Card)
 
 // Restore the full grid before the browser restores scroll on Back.
 const recent = new Map()
@@ -19,6 +22,8 @@ export default function Gallery({ initial, next, categories, query, path, reader
   const cursor = extra ? extra.next : next
   const [status, setStatus] = useState('idle')
   const marker = useRef(null)
+  const gallery = useRef(null)
+  const active = useActiveVideo(gallery, posts.length)
 
   useEffect(() => {
     if (!cursor || !('IntersectionObserver' in window) || navigator.connection?.saveData) return
@@ -55,8 +60,9 @@ export default function Gallery({ initial, next, categories, query, path, reader
   }, [cursor, extra, key, posts.length, query])
 
   return <>
-    <div className="gallery">
-      {posts.map((post, i) => <Card key={post.id} post={post} categories={categories} priority={i === 0} />)}
+    <div className="gallery" ref={gallery}>
+      {posts.map((post, i) => <FeedCard key={post.id} post={post} categories={categories}
+        priority={i === 0} active={String(post.id) === active} />)}
     </div>
     {cursor && <div className="pager" ref={marker}>
       <span role="status">{status === 'loading' ? 'Loading more posts…' :

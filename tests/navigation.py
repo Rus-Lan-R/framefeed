@@ -20,7 +20,7 @@ def check_navigation(page):
         if (document.title !== titleChanges.at(-1)) titleChanges.push(document.title)
       }).observe(document.head, { subtree: true, childList: true, characterData: true })
     }""")
-    button = page.locator("main button")
+    button = page.locator(".heading form button")
     original = button.bounding_box()
     image = page.locator("article .image img").first.element_handle()
     for label in ["Follow", "Unfollow", "Follow", "Unfollow"]:
