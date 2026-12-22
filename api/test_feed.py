@@ -9,6 +9,7 @@ import psycopg
 from psycopg.conninfo import make_conninfo
 
 from demo import seed
+from gallery import AUTHORS, CATEGORIES, CLIPS_AFTER, POSTS
 from main import ORIGIN, app
 
 
@@ -162,14 +163,15 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
         page = await self.get()
         while True:
             self.assertEqual(len(page['posts']), 20)
+            self.assertTrue(any(p['medium'] == 'video' for p in page['posts']))
             posts.extend(page['posts'])
             if not page['next']:
                 break
-            self.assertLess(len(posts), 100)
+            self.assertLess(len(posts), len(POSTS))
             page = await self.get(cursor=page['next'])
-        self.assertEqual(len({p['url'] for p in posts}), 100)
-        self.assertEqual(len({p['avatar'] for p in posts}), 16)
-        self.assertEqual(sum(p['medium'] == 'video' for p in posts), 3)
+        self.assertEqual(len({p['url'] for p in posts}), len(POSTS))
+        self.assertEqual(len({p['avatar'] for p in posts}), len(AUTHORS))
+        self.assertEqual(sum(p['medium'] == 'video' for p in posts), 23)
         self.assertTrue(all(p['preview'] and p['credit'] and p['avatar'] for p in posts))
         self.assertTrue((await self.get(source=3))['source']['following'])
         new = await self.client.post('/api/posts', data={
@@ -179,11 +181,28 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(new.status_code, 303)
         self.assertEqual((await self.get(personal=True))['posts'][0]['title'], 'First upload')
 
+    async def test_new_clips_use_the_existing_timeline(self):
+        async with app.state.pool.connection() as db:
+            anchor = 96
+            clip_id = CLIPS_AFTER[anchor][0]
+            await db.execute("""
+                INSERT INTO posts(id, author_id, title, medium, url, published_at) VALUES
+                    (%s, 1, 'Older', 'photo', '/prints/old.svg', now() - interval '90 days'),
+                    (101, 1, 'My upload', 'photo', 'https://example.org/photo.jpg', now())
+            """, (anchor,))
+            await seed(db)
+            result = await db.execute("""
+                SELECT a.published_at - c.published_at AS gap FROM posts a, posts c
+                WHERE a.id = %s AND c.id = %s
+            """, (anchor, clip_id))
+            self.assertEqual((await result.fetchone())['gap'].total_seconds(), 3.5 * 3600)
+        self.assertEqual((await self.get())['posts'][0]['title'], 'My upload')
+
     async def test_sitemap_excludes_private_and_empty_pages(self):
         async with app.state.pool.connection() as db:
             await seed(db)
         paths = (await self.client.get('/api/sitemap')).json()
-        self.assertEqual(len(set(paths)), 122)
+        self.assertEqual(len(set(paths)), len(POSTS) + len(AUTHORS) + len(CATEGORIES))
         self.assertIn('/posts/100', paths)
         self.assertIn('/sources/3', paths)
         self.assertNotIn('/feed', paths)

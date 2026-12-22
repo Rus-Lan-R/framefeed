@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 
-from gallery import AUTHORS, CATEGORIES, POSTS
+from gallery import AUTHORS, CATEGORIES, CLIPS_AFTER, ORIGINAL_POSTS, POSTS
 
 
 ASSETS = {}
@@ -24,15 +24,16 @@ def photo(key, *, avatar=False, thumbnail=False):
     return media(name, f"https://images.unsplash.com/photo-{key}?{size}&fit=crop&fm=webp&q=77")
 
 
-def clip(key):
-    fps = 30 if key == 1093662 else 25
-    url = media(f"{key}.mp4", f"https://videos.pexels.com/video-files/{key}/{key}-hd_1280_720_{fps}fps.mp4")
+def clip(filename):
+    key = filename.split("-", 1)[0]
+    url = media(f"{key}.mp4", f"https://videos.pexels.com/video-files/{key}/{filename}.mp4")
     poster = media(f"{key}.jpg", f"https://images.pexels.com/videos/{key}/free-video-{key}.jpg?auto=compress&cs=tinysrgb&w=720")
-    return url, poster
+    return url, poster, f"https://www.pexels.com/video/{key}/"
 
 
 def records():
     authors = [(i, name, photo(key, avatar=True)) for i, (name, key) in AUTHORS.items()]
+    preceding = {post[0]: anchor for anchor, post in CLIPS_AFTER.items()}
     rows = []
     for post_id, author, _, title, key, original, _ in POSTS:
         if original:
@@ -40,10 +41,11 @@ def records():
             preview = photo(key, thumbnail=True)
             credit = f"https://unsplash.com/photos/{original}"
         else:
-            url, preview = clip(key)
-            credit = f"https://www.pexels.com/video/{key}/"
+            url, preview, credit = clip(key)
+        anchor = preceding.get(post_id)
+        age = len(ORIGINAL_POSTS) + 1 - (anchor or post_id)
         rows.append((post_id, author, title, 'photo' if original else 'video',
-                     url, preview, credit, len(POSTS) + 1 - post_id))
+                     url, preview, credit, anchor, age))
     return authors, rows
 
 
@@ -60,11 +62,18 @@ async def seed(db):
             ON CONFLICT DO NOTHING
         """, CATEGORIES.items())
 
-        # Reserve the last fixture ID on installations that started the sequence at 100.
-        await cur.execute("SELECT nextval('posts_id_seq') FROM posts_id_seq WHERE NOT is_called AND last_value = 100")
+        last_id = max(row[0] for row in rows)
+        await cur.execute("""
+            SELECT setval('posts_id_seq', %s) FROM posts_id_seq
+            WHERE last_value < %s OR (last_value = %s AND NOT is_called)
+        """, (last_id, last_id, last_id))
+        # Insert clips halfway between existing posts, even on an older installation.
         await cur.executemany("""
             INSERT INTO posts(id, author_id, title, medium, url, preview, credit, published_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, now() - %s * interval '7 hours')
+            VALUES (%s, %s, %s, %s, %s, %s, %s, COALESCE(
+                (SELECT published_at - interval '3 hours 30 minutes' FROM posts WHERE id = %s),
+                now() - %s * interval '7 hours'
+            ))
             ON CONFLICT (id) DO UPDATE SET title = excluded.title, url = excluded.url,
                 preview = excluded.preview, credit = excluded.credit
             WHERE posts.url LIKE '/prints/%%' OR

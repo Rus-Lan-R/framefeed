@@ -20,16 +20,16 @@ AUTHORS = {
 
 CATEGORIES = {3: "Coast", 4: "Mountains", 5: "Dusk", 6: "City", 7: "Forest", 8: "Desert"}
 
-# ID, curator, categories, title, media ID, original photo ID, sample comment
-POSTS = [
+# ID, curator, categories, title, media key, original photo ID, sample comment
+ORIGINAL_POSTS = [
     (100, 1, [3], "Where the water turns", "1505142468610-359e7d316be0", "sLAk1guBG90", "The foam looks like lace from here."),
     (99, 15, [4, 5], "Last light on the summit", "1760301269447-fbc82b5a8d14", "mmcSaJrRuCM", "How early did you start the climb?"),
-    (98, 22, [3, 5], "Sun on the rocks", 1093662, None, "Love the way the spray lights up."),
+    (98, 22, [3, 5], "Sun on the rocks", "1093662-hd_1280_720_30fps", None, "Love the way the spray lights up."),
     (97, 13, [7], "Canopy", "1542273917363-3b1817f69a2d", "ugnrXk1129g", "It looks like a pattern on fabric from up there."),
     (96, 20, [8], "Out in the dry", "1511860810434-a92f84c6f01e", "Xc6gtOwSMSA", "The shadows give the ground so much texture."),
     (95, 11, [6], "Concrete tide", "1480714378408-67cf0d13bc1b", "wpU4veNGnHg", "What a view from up there."),
     (94, 18, [3, 5], "On the wing", "1471922694854-ff1b63b20054", "OD9EOzfSOh0", "The gap between the last two birds is perfect."),
-    (93, 2, [4, 5], "After moonrise", 857195, None, "Look how fast those clouds move over the pass."),
+    (93, 2, [4, 5], "After moonrise", "857195-hd_1280_720_25fps", None, "Look how fast those clouds move over the pass."),
     (92, 16, [7], "The road through", "1470115636492-6d2b56f9146d", "3Kv48NS4WUU", "I'd happily take that detour."),
     (91, 23, [3], "Before the break", "1759845565546-d4b85791470b", "vYc1k5x_f7I", "I'd love to see the next second of this wave."),
     (90, 14, [5], "A thin moon", "1760594386933-213d757e026d", "Ad-0iBdjPjc", "That tiny crescent is easy to miss at first."),
@@ -44,7 +44,7 @@ POSTS = [
     (81, 16, [3], "Glass water", "1559825481-12a05cc00344", "K785Da4A_JA", "Incredible how clear the water is here."),
     (80, 23, [4, 5], "Alpenglow", "1783159649991-3132773ba1ae", "rKg5T40UlQ4", "You caught that light just in time."),
     (79, 14, [3, 5], "Late checkout", "1779844383248-79980909cd8a", "3WWZItF7GBU", "I'd stay for another evening."),
-    (78, 21, [5], "End of the day", 856973, None, "The tree makes a perfect sundial."),
+    (78, 21, [5], "End of the day", "856973-hd_1280_720_25fps", None, "The tree makes a perfect sundial."),
     (77, 12, [8], "Sand ripples", "1781902835009-a1042ade0cba", "b7h5JF-qb80", "The wind drew such fine lines."),
     (76, 19, [3], "Basalt and foam", "1791951853525-dff83832d5ae", "vgFRhavl1UA", "Those dark rocks make the green water glow."),
     (75, 10, [4, 5], "Summit after dark", "1519681393784-d120267933ba", "phIFdC6lA4E", "How long was the exposure?"),
@@ -123,3 +123,29 @@ POSTS = [
     (2, 2, [4, 5], "Beyond the ridge", "1554629947-334ff61d85dc", "xfngap_DToE", "That last bit of light on the ridge!"),
     (1, 1, [3], "Low tide", "1491378630646-3440efa57c3b", "g0Qdolm3K14", "The horizon almost disappears here."),
 ]
+
+# Key each clip by the original post it follows. Existing permalinks stay intact.
+CLIPS_AFTER = {
+    96: (1001, 11, [6], "Lights at the junction", "2869107-sd_960_540_24fps", None, "How long did you leave the camera there?"),
+    89: (1002, 13, [7], "The moss tunnel", "3209923-sd_960_540_25fps", None, "I keep looking for the path between those trees."),
+    84: (1003, 20, [8], "A line in the sand", "3057648-sd_960_540_24fps", None, "Those little ridges look like the teeth of a comb."),
+    81: (1004, 1, [3], "On the shoulder", "2867912-sd_960_540_25fps", None, "You can see the next set coming in behind the surfer."),
+    74: (1005, 23, [4], "The mountain twice", "3523783-sd_960_540_30fps", None, "I had to look twice to spot the waterline."),
+    69: (1006, 18, [7], "October falls", "2045380-sd_960_540_24fps", None, "The water is almost the same colour as the leaves."),
+    64: (1007, 12, [6, 5], "The river at blue hour", "3258634-sd_960_540_24fps", None, "I love that thin orange strip behind the bridge."),
+    59: (1008, 15, [8], "Power lines", "1572378-sd_960_540_24fps", None, "How far is it to the next town?"),
+    54: (1009, 16, [3], "A long way in", "2873598-sd_960_540_25fps", None, "That little surfer gives the whole bay a sense of scale."),
+    49: (1010, 14, [5], "Under a dark sky", "3671403-sd_960_540_30fps", None, "Did the rain catch up with you?"),
+    44: (1011, 19, [6], "Crossing paths", "853889-sd_960_540_25fps", None, "I've watched this three times following different people."),
+    39: (1012, 10, [7], "Through the ferns", "3161307-sd_960_540_24fps", None, "The sun peeking through the leaves is my favourite part."),
+    34: (1013, 2, [4], "Ridges at dawn", "2977425-sd_960_540_25fps", None, "How many ridgelines can you count in the haze?"),
+    29: (1014, 22, [3], "White water", "1409899-sd_960_540_25fps", None, "The rocks disappear for a second under all that foam."),
+    24: (1015, 17, [6], "The interchange", "2034102-sd_960_540_24fps", None, "I still can't work out which exit I'd take."),
+    19: (1016, 13, [7], "Hidden falls", "2253477-sd_960_540_24fps", None, "Can you walk down to the pool from here?"),
+    14: (1017, 11, [6], "Blue across the river", "3053992-sd_960_540_30fps", None, "Does the bridge always light up in blue?"),
+    10: (1018, 21, [8, 5], "Two long shadows", "3057645-sd_960_540_24fps", None, "That looks like a fun way to take a portrait."),
+    6: (1019, 10, [7], "A brief landing", "854872-sd_960_540_25fps", None, "How close could you get before it flew away?"),
+    2: (1020, 23, [4], "Below the ice", "3654337-sd_960_540_30fps", None, "Look at the little streams feeding the lake."),
+}
+
+POSTS = ORIGINAL_POSTS + list(CLIPS_AFTER.values())
