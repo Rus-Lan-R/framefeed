@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
@@ -58,13 +58,14 @@ async def viewer(db, request, csrf=None):
 
 
 @app.post("/api/session")
-async def start(request: Request):
+async def start(request: Request, source: int | None = Query(None, gt=0, lt=2**63)):
     if request.headers.get("origin") != ORIGIN:
         raise HTTPException(403, "Unexpected origin")
+    response = RedirectResponse(f"/sources/{source}" if source else "/", 303)
     token = secrets.token_urlsafe()
     async with app.state.pool.connection() as db:
         if await viewer(db, request):
-            return RedirectResponse("/", 303)
+            return response
         author = await (await db.execute(
             "INSERT INTO sources (kind, name) VALUES ('author', %s) RETURNING id",
             (f"Reader {secrets.token_hex(3)}",),
@@ -73,7 +74,6 @@ async def start(request: Request):
             "INSERT INTO sessions (token_hash, author_id, csrf) VALUES (%s, %s, %s)",
             (hashlib.sha256(token.encode()).digest(), author["id"], secrets.token_urlsafe()),
         )
-    response = RedirectResponse("/", 303)
     response.set_cookie("reader", token, httponly=True, samesite="lax",
                         secure=ORIGIN.startswith("https://"), max_age=86400)
     return response
@@ -82,6 +82,8 @@ async def start(request: Request):
 @app.post("/api/sources/{source_id}/{action}")
 async def follow(request: Request, source_id: int, action: Literal["follow", "unfollow"],
                  csrf: str = Form()):
+    if not 0 < source_id < 2**63:
+        raise HTTPException(404, "Source not found")
     async with app.state.pool.connection() as db:
         user = await viewer(db, request, csrf)
         if not await (await db.execute("SELECT id FROM sources WHERE id = %s", (source_id,))).fetchone():
@@ -143,8 +145,9 @@ async def page_data(request, source_id, post_id, personal, cursor):
 
 
 @app.get("/api/page")
-async def page(request: Request, source: int | None = None, post: int | None = None,
+async def page(request: Request, response: Response, source: int | None = None, post: int | None = None,
                personal: bool = False, cursor: str | None = None):
+    response.headers["Cache-Control"] = "private, no-store"
     if sum((source is not None, post is not None, personal)) > 1 or any(
         i is not None and not 0 < i < 2**63 for i in (source, post)
     ):

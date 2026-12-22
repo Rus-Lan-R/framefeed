@@ -66,10 +66,12 @@ async def cards(db, *, reader=None, source=None, post=None, cursor=None):
 
 async def publish(db, author, title, medium, url, categories):
     wanted = set(categories)
+    if not wanted or any(not 0 < category < 2**63 for category in wanted):
+        raise HTTPException(422, "Invalid categories")
     valid = await db.execute(
         "SELECT id FROM sources WHERE kind = 'category' AND id = ANY(%s)", (list(wanted),)
     )
-    if not wanted or len(await valid.fetchall()) != len(wanted):
+    if len(await valid.fetchall()) != len(wanted):
         raise HTTPException(422, "Choose at least one valid category")
 
     row = await (await db.execute(

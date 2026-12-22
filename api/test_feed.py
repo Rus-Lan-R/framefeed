@@ -25,8 +25,9 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
         self.client = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url=ORIGIN, headers={"Origin": ORIGIN},
         ))
-        login = await self.client.post("/api/session")
+        login = await self.client.post("/api/session?source=1")
         self.assertEqual(login.status_code, 303)
+        self.assertEqual(login.headers["location"], "/sources/1")
         self.user = (await self.get())["user"]
 
     async def get(self, **params):
@@ -97,3 +98,9 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
             page = await asyncio.wait_for(self.get(post=3), timeout=1)
         self.assertIsNone(page["comments"])
         self.assertEqual(page["posts"][0]["id"], 3)
+
+    async def test_empty_comments_are_distinct_from_failure(self):
+        with patch.object(app.state.comments, "get", return_value=httpx.Response(
+            200, json=[], request=httpx.Request("GET", "http://comments/posts/1")
+        )):
+            self.assertEqual((await self.get(post=1))["comments"], [])
