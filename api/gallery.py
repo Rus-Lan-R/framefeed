@@ -1,3 +1,6 @@
+from collection import COLLECTION
+
+
 # Demo accounts curate Unsplash photos and Pexels clips. Source links stay on the post.
 AUTHORS = {
     1: ("Maya Cole", "1494790108377-be9c29b29330"),
@@ -148,4 +151,4 @@ CLIPS_AFTER = {
     2: (1020, 23, [4], "Below the ice", "3654337-sd_960_540_30fps", None, "Look at the little streams feeding the lake."),
 }
 
-POSTS = ORIGINAL_POSTS + list(CLIPS_AFTER.values())
+POSTS = ORIGINAL_POSTS + list(CLIPS_AFTER.values()) + COLLECTION

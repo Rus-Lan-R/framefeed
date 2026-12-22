@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from gallery import POSTS
 
 app = FastAPI()
-COMMENTS = {post_id: [comment] for post_id, *_, comment in POSTS}
+COMMENTS = {post_id: [comment] for post_id, *_, comment in POSTS if comment}
 COMMENTS[100].append("Was this taken from a drone?")
 COMMENTS[98].append("The sound of the sea takes me right back.")
 COMMENTS[99].append("That pink only lasts a minute.")

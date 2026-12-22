@@ -6,6 +6,8 @@ from playwright.sync_api import expect, sync_playwright
 
 
 ORIGIN = os.getenv("ORIGIN", "http://localhost:8080")
+TOTAL = 500
+PAGE_SIZE = 20
 
 
 def approach_end(page):
@@ -20,33 +22,33 @@ def check_feed(page):
     page.on("request", lambda r: requests.append(r.url) if "/api/page?" in r.url else None)
     page.goto(ORIGIN, wait_until="networkidle")
     cards = page.locator(".gallery article")
-    expect(cards).to_have_count(20)
+    expect(cards).to_have_count(PAGE_SIZE)
     expect(page.locator(".more")).to_have_count(0)
     assert not requests
 
-    for count in range(40, 121, 20):
+    for start in range(PAGE_SIZE, TOTAL, PAGE_SIZE):
         offset = approach_end(page)
-        expect(cards).to_have_count(count)
+        expect(cards).to_have_count(start + PAGE_SIZE)
         assert page.evaluate("scrollY") == offset
-        assert cards.nth(count - 20).evaluate("card => card.getBoundingClientRect().top > innerHeight")
-        expect(cards.nth(count - 20).locator(".image img")).to_have_attribute("loading", "eager")
-        expect(cards.nth(count - 17).locator(".image img")).to_have_attribute("loading", "lazy")
+        assert cards.nth(start).evaluate("card => card.getBoundingClientRect().top > innerHeight")
+        expect(cards.nth(start).locator(".image img")).to_have_attribute("loading", "eager")
+        expect(cards.nth(start + 3).locator(".image img")).to_have_attribute("loading", "lazy")
 
     expect(page.locator(".pager")).to_have_count(0)
-    assert len(requests) == len(set(requests)) == 5
+    assert len(requests) == len(set(requests)) == TOTAL // PAGE_SIZE - 1
     links = cards.locator(".image").evaluate_all("links => links.map(a => a.href)")
-    assert len(set(links)) == 120
+    assert len(set(links)) == TOTAL
 
     # Restore the same point in the last batch on Back.
-    card = cards.nth(104)
+    card = cards.nth(TOTAL - 4)
     card.locator(".image").scroll_into_view_if_needed()
     offset = page.evaluate("scrollY")
     card.locator(".image").click()
     expect(page.locator(".detail")).to_be_visible()
     page.go_back()
-    expect(cards).to_have_count(120)
+    expect(cards).to_have_count(TOTAL)
     page.wait_for_function("y => Math.abs(scrollY - y) <= 1", arg=offset)
-    assert len(requests) == 5
+    assert len(requests) == TOTAL // PAGE_SIZE - 1
 
 
 def check_retry(page):

@@ -169,9 +169,11 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
                 break
             self.assertLess(len(posts), len(POSTS))
             page = await self.get(cursor=page['next'])
-        self.assertEqual(len({p['url'] for p in posts}), len(POSTS))
+        self.assertEqual(len(posts), 500)
+        for field in ('id', 'title', 'url', 'credit'):
+            self.assertEqual(len({p[field] for p in posts}), len(POSTS), field)
         self.assertEqual(len({p['avatar'] for p in posts}), len(AUTHORS))
-        self.assertEqual(sum(p['medium'] == 'video' for p in posts), 23)
+        self.assertEqual(sum(p['medium'] == 'video' for p in posts), 43)
         self.assertTrue(all(p['preview'] and p['credit'] and p['avatar'] for p in posts))
         self.assertTrue((await self.get(source=3))['source']['following'])
         new = await self.client.post('/api/posts', data={

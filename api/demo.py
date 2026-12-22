@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 
-from gallery import AUTHORS, CATEGORIES, CLIPS_AFTER, ORIGINAL_POSTS, POSTS
+from gallery import AUTHORS, CATEGORIES, CLIPS_AFTER, COLLECTION, ORIGINAL_POSTS, POSTS
 
 
 ASSETS = {}
@@ -36,7 +36,11 @@ def clip(filename):
 
 def records():
     authors = [(i, name, photo(key, avatar=True)) for i, (name, key) in AUTHORS.items()]
-    preceding = {post[0]: anchor for anchor, post in CLIPS_AFTER.items()}
+    # Place each new post five hours behind an original, leaving room for clips at 3.5 hours.
+    timeline = {post[0]: (anchor, 3.5) for anchor, post in CLIPS_AFTER.items()}
+    newest = ORIGINAL_POSTS[0][0]
+    for index, post in enumerate(COLLECTION):
+        timeline[post[0]] = (newest, 5 + index * 7)
     rows = []
     for post_id, author, _, title, key, original, _ in POSTS:
         if original:
@@ -45,10 +49,10 @@ def records():
             credit = f"https://unsplash.com/photos/{original}"
         else:
             url, preview, credit = clip(key)
-        anchor = preceding.get(post_id)
+        anchor, hours = timeline.get(post_id, (None, 0))
         age = len(ORIGINAL_POSTS) + 1 - (anchor or post_id)
         rows.append((post_id, author, title, 'photo' if original else 'video',
-                     url, preview, credit, anchor, age))
+                     url, preview, credit, hours, anchor, age))
     return authors, rows
 
 
@@ -70,11 +74,11 @@ async def seed(db):
             SELECT setval('posts_id_seq', %s) FROM posts_id_seq
             WHERE last_value < %s OR (last_value = %s AND NOT is_called)
         """, (last_id, last_id, last_id))
-        # Insert clips halfway between existing posts, even on an older installation.
+        # Anchor new entries to the existing timeline, including on older installations.
         await cur.executemany("""
             INSERT INTO posts(id, author_id, title, medium, url, preview, credit, published_at)
             VALUES (%s, %s, %s, %s, %s, %s, %s, COALESCE(
-                (SELECT published_at - interval '3 hours 30 minutes' FROM posts WHERE id = %s),
+                (SELECT published_at - %s * interval '1 hour' FROM posts WHERE id = %s),
                 now() - %s * interval '7 hours'
             ))
             ON CONFLICT (id) DO UPDATE SET title = excluded.title, url = excluded.url,
