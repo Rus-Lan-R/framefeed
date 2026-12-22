@@ -27,7 +27,10 @@ def photo(key, *, avatar=False, thumbnail=False):
 def clip(filename):
     key = filename.split("-", 1)[0]
     url = media(f"{key}.mp4", f"https://videos.pexels.com/video-files/{key}/{filename}.mp4")
-    poster = media(f"{key}.jpg", f"https://images.pexels.com/videos/{key}/free-video-{key}.jpg?auto=compress&cs=tinysrgb&w=720")
+    image = f"https://images.pexels.com/videos/{key}/free-video-{key}.jpg?auto=compress&cs=tinysrgb"
+    poster = media(f"{key}.jpg", f"{image}&w=720")
+    # Keep the landscape poster for the player and crop before resizing feed cards.
+    media(f"{key}-cover.webp", f"{image}&w=960&h=1200&fit=crop&fm=webp")
     return url, poster, f"https://www.pexels.com/video/{key}/"
 
 

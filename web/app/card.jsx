@@ -1,3 +1,4 @@
+import { getImageProps } from 'next/image'
 import NextLink from 'next/link'
 import VideoPreview from './video-preview'
 
@@ -7,6 +8,43 @@ export function Link(props) {
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
+// Match the grid gaps, body padding and maximum width in style.css.
+const gallerySizes = '(max-width: 580px) 90vw, (max-width: 860px) 44vw, calc((min(100vw, 1560px) - 14vw) / 3)'
+const detailSizes = '(max-width: 860px) 90vw, calc((min(100vw, 1560px) - 15vw) * 7 / 11)'
+
+function resizeOnCdn({ src, width }) {
+  const url = new URL(src)
+  url.searchParams.set('w', width)
+  url.searchParams.set('h', width * 5 / 4)
+  url.searchParams.set('fit', 'crop')
+  url.searchParams.set('fm', 'webp')
+  return url.href
+}
+
+function Cover({ post, detail, priority }) {
+  const video = post.medium === 'video'
+  const original = video ? post.preview : post.url
+  if (!original) return null
+
+  const local = original.startsWith('/stock/')
+  const src = local && video ? original.replace(/\.jpg$/, '-cover.webp') : original
+  const cdn = src.startsWith('https://images.unsplash.com/') || src.startsWith('https://images.pexels.com/')
+  const sizes = detail ? detailSizes : gallerySizes
+  const fallback = detail ? original : post.preview || original
+  // Only resize curated media. User URLs can be signed or point to another host.
+  const responsive = post.credit && (local || cdn)
+  const source = responsive && getImageProps({
+    src, alt: post.title, width: 960, height: 1200, sizes,
+    loader: cdn ? resizeOnCdn : undefined,
+  }).props
+
+  return <picture>
+    {source && <source type="image/webp" srcSet={source.srcSet} sizes={sizes} />}
+    <img src={fallback} alt={post.title} width="540" height="675"
+      loading={priority ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'auto'} />
+  </picture>
+}
+
 function Media({ post, detail, priority, active }) {
   const video = post.medium === 'video'
   if (video && detail) {
@@ -14,10 +52,8 @@ function Media({ post, detail, priority, active }) {
       aria-label={post.title} src={post.url} />
   }
 
-  const image = video ? post.preview : (detail ? post.url : post.preview || post.url)
   const cover = <Link className="image" href={`/posts/${post.id}`} aria-label={post.title}>
-    {image && <img src={image} alt={post.title} loading={priority ? 'eager' : 'lazy'}
-      decoding="async" fetchPriority={priority ? 'high' : 'auto'} />}
+    <Cover post={post} detail={detail} priority={priority} />
     {video && <span className="play">Video</span>}
   </Link>
   if (!video) return cover
