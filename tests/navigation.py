@@ -38,8 +38,8 @@ def check_navigation(page):
     expect(page).to_have_title("Coast · Framefeed")
     assert page.evaluate("titleChanges") == ["Dusk · Framefeed", "Framefeed", "Coast · Framefeed"]
 
-    page.locator(".more").scroll_into_view_if_needed()
     cards = page.locator(".gallery article")
+    cards.nth(19).scroll_into_view_if_needed()
     card = cards.nth(23)
     expect(card).to_be_attached()
     card.locator(".image").scroll_into_view_if_needed()

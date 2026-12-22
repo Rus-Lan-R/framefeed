@@ -21,7 +21,7 @@ function resizeOnCdn({ src, width }) {
   return url.href
 }
 
-function Cover({ post, detail, priority }) {
+function Cover({ post, detail, priority, eager }) {
   const video = post.medium === 'video'
   const original = video ? post.preview : post.url
   if (!original) return null
@@ -41,11 +41,11 @@ function Cover({ post, detail, priority }) {
   return <picture>
     {source && <source type="image/webp" srcSet={source.srcSet} sizes={sizes} />}
     <img src={fallback} alt={post.title} width="540" height="675"
-      loading={priority ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'auto'} />
+      loading={priority || eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'auto'} />
   </picture>
 }
 
-function Media({ post, detail, priority, active }) {
+function Media({ post, detail, priority, eager, active }) {
   const video = post.medium === 'video'
   if (video && detail) {
     return <video controls playsInline preload="none" poster={post.preview || undefined}
@@ -53,7 +53,7 @@ function Media({ post, detail, priority, active }) {
   }
 
   const cover = <Link className="image" href={`/posts/${post.id}`} aria-label={post.title}>
-    <Cover post={post} detail={detail} priority={priority} />
+    <Cover post={post} detail={detail} priority={priority} eager={eager} />
     {video && <span className="play">Video</span>}
   </Link>
   if (!video) return cover
@@ -63,9 +63,9 @@ function Media({ post, detail, priority, active }) {
   </div>
 }
 
-export function Card({ post, categories, detail, priority, active }) {
+export function Card({ post, categories, detail, priority, eager, active }) {
   return <article>
-    <Media post={post} detail={detail} priority={priority} active={active} />
+    <Media post={post} detail={detail} priority={priority} eager={eager} active={active} />
     <div className="meta">
       <Link className="byline" href={`/sources/${post.author_id}`}>
         {post.avatar && <img alt="" loading="lazy" src={post.avatar} width="28" height="28" />}
