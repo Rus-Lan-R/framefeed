@@ -25,19 +25,41 @@ function Follow({ source, user }) {
 }
 
 function Composer({ user, categories }) {
-  return <details>
-    <summary>+ New post</summary>
-    <ActionForm action="/api/posts" label="Publish" navigate>
-      <input type="hidden" name="csrf" value={user.csrf} />
-      <label>Title<input name="title" maxLength="100" required /></label>
-      <label>Media URL<input type="url" name="url" pattern="https://.+" placeholder="https://" required /></label>
-      <label>Format<select name="medium"><option value="photo">Photo</option><option value="video">Video</option></select></label>
-      <fieldset>
-        <legend>Choose at least one category</legend>
-        {categories.map(c => <label key={c.id}><input name="categories" type="checkbox" value={c.id} /> {c.name}</label>)}
-      </fieldset>
-    </ActionForm>
-  </details>
+  return <>
+    <button type="button" className="new-post" popoverTarget="composer">+ New post</button>
+    <div id="composer" popover="auto" role="dialog" aria-labelledby="composer-title">
+      <div className="composer-heading">
+        <h2 id="composer-title">New post</h2>
+        <button type="button" popoverTarget="composer" popoverTargetAction="hide" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 4 10 10M14 4 4 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      <ActionForm action="/api/posts" label="Publish" navigate>
+        <input type="hidden" name="csrf" value={user.csrf} />
+        <label>Title<input name="title" maxLength="100" placeholder="Give your post a title" required /></label>
+        <label>Media URL<input type="url" name="url" pattern="https://.+" placeholder="https://" required /></label>
+        <label>Format
+          <span className="format">
+            <select name="medium">
+              <option value="photo">Photo</option>
+              <option value="video">Video</option>
+            </select>
+          </span>
+        </label>
+        <fieldset>
+          <legend>Categories <span>Choose at least one</span></legend>
+          <div className="category-options">
+            {categories.map(c => <label key={c.id}>
+              <input name="categories" type="checkbox" value={c.id} />
+              <span>{c.name}</span>
+            </label>)}
+          </div>
+        </fieldset>
+      </ActionForm>
+    </div>
+  </>
 }
 
 function Comments({ items }) {

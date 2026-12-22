@@ -1,0 +1,165 @@
+.new-post { anchor-name: --new-post }
+#composer {
+  --field-height: 46px;
+  --edge: #cdd4cc;
+  --accent: #aa391c;
+  --shadow: 0 16px 42px #1125231c, 0 3px 10px #1125230a;
+  --right: max(5vw, calc(55vw - 780px));
+  position: absolute;
+  inset: 78px var(--right) auto auto;
+  width: min(416px, 90vw);
+  max-height: calc(100dvh - 94px);
+  margin: 0;
+  padding: 22px 24px 24px;
+  border: 1px solid #dfe3dd;
+  border-radius: 18px;
+  color: #182a2b;
+  background: #fff;
+  box-shadow: var(--shadow);
+  overscroll-behavior: contain;
+}
+@supports (top: anchor(bottom)) {
+  #composer {
+    position-anchor: --new-post;
+    top: calc(anchor(bottom, 66px) + 12px);
+    right: anchor(right, var(--right));
+  }
+}
+.composer-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px }
+.composer-heading h2 { margin: 0; font-size: 30px; letter-spacing: -.045em }
+.composer-heading button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: #f4f5f1; color: inherit }
+.composer-heading button:hover { background: #e8ece6 }
+#composer form { display: grid; gap: 18px }
+#composer form > label, #composer legend { display: grid; gap: 7px; font-size: 14px; font-weight: 600 }
+#composer input:not([type=checkbox]), #composer select {
+  width: 100%;
+  min-width: 0;
+  height: var(--field-height);
+  padding: 0 13px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: white;
+  color: inherit;
+  font: 400 16px Arial, sans-serif;
+}
+#composer input::placeholder { color: #78817d }
+#composer :is(input, select):hover { border-color: #8e9c94 }
+#composer :is(input, select):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #ee684419;
+}
+
+.format {
+  --photo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23324947' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='16' height='16' rx='3'/%3E%3Ccircle cx='7' cy='7' r='1.5'/%3E%3Cpath d='m3 16 5-5 3 3 3-4 4 4'/%3E%3C/svg%3E");
+  --video: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23324947' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='1.5' y='4' width='12' height='12' rx='2.5'/%3E%3Cpath d='m13.5 8 5-3v10l-5-3'/%3E%3C/svg%3E");
+  position: relative;
+}
+#composer select { appearance: none; cursor: pointer; padding-inline: 43px 36px; align-items: center }
+.format::before, .format option::before {
+  content: '';
+  width: 19px;
+  height: 19px;
+  background: var(--photo) center / contain no-repeat;
+}
+.format::before { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); pointer-events: none }
+.format:has([value=video]:checked)::before, .format option[value=video]::before { background-image: var(--video) }
+.format::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: calc(50% - 6px);
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* Keep the native picker on browsers without customizable selects. */
+@supports (appearance: base-select) {
+  #composer select, #composer select::picker(select) { appearance: base-select }
+  #composer select:open { border-color: var(--accent); box-shadow: 0 0 0 3px #ee684419 }
+  .format select::picker-icon, .format option::checkmark { display: none }
+  .format:has(select:open)::after { top: calc(50% - 2px); transform: rotate(225deg) }
+  .format select::picker(select) {
+    width: anchor-size(width);
+    margin-block: 6px;
+    padding: 5px;
+    border: 1px solid #dfe3dd;
+    border-radius: 13px;
+    background: white;
+    box-shadow: var(--shadow);
+  }
+  .format option {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px 0 8px;
+    border-radius: 8px;
+    color: #182a2b;
+    cursor: pointer;
+  }
+  .format option:checked { color: var(--accent); background: #fff1ea }
+  .format option:checked::after {
+    content: '';
+    margin-left: auto;
+    width: 6px;
+    height: 12px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .format option:not(:checked):hover { background: #f4f5f1 }
+  .format option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+}
+
+#composer fieldset { margin: 0; padding: 0; min-width: 0; border: none }
+#composer legend { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; padding: 0; width: 100% }
+#composer legend span { font-size: 12px; font-weight: 400; color: #596763 }
+.category-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.category-options label { position: relative; cursor: pointer }
+.category-options input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer }
+.category-options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  font-size: 14px;
+}
+.category-options span::before { content: '#'; color: var(--accent) }
+.category-options label:hover span { border-color: #82938b }
+.category-options input:checked + span { background: #fff1ea; color: var(--accent); border-color: #db8368 }
+.category-options input:checked + span::before {
+  content: '';
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translate(-1px, -1px) rotate(45deg);
+}
+.category-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px }
+#composer form > button { margin-top: 4px; min-height: 46px; font-size: 16px }
+#composer [role=alert] { margin: 0 }
+@media (max-width: 580px) {
+  #composer { padding: 18px; max-height: calc(100dvh - 82px) }
+  .category-options span { min-height: 44px; font-size: 13px; gap: 4px }
+}
+@media (max-width: 374px) {
+  .category-options { grid-template-columns: repeat(2, 1fr) }
+}
+@media (max-height: 630px) {
+  #composer { --field-height: 42px; padding-block: 14px }
+  .composer-heading { margin-bottom: 10px }
+  #composer form { gap: 10px }
+  #composer form > label { gap: 4px }
+  #composer legend { margin-bottom: 6px }
+  .category-options { gap: 6px }
+  .category-options span { min-height: 36px }
+  #composer form > button { min-height: 42px; margin-top: 0 }
+}

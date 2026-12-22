@@ -8,12 +8,12 @@ header, nav, .brand, .heading, .filters, .tags, .meta { display: flex; align-ite
 header { height: 86px; border-bottom: 1px solid #d3d6cd; position: relative }
 .brand { gap: 10px; font-weight: 800; font-size: 24px; letter-spacing: -1.3px; margin-right: auto }
 i { width: 26px; height: 26px; border-radius: 50% 50% 4px 4px; background: linear-gradient(150deg,#ee6844 55%,#faf9f5 56% 61%,#182a2b 62%) }
-button, summary, .more, .filters a { display: inline-block; padding: 12px 20px; font: inherit; border: none; border-radius: 32px; background: #182a2b; color: white; cursor: pointer }
-button:hover, summary:hover, .filters a:hover, .more:hover { background: #ad3b1c; color: white }
+button, .more, .filters a { display: inline-block; padding: 12px 20px; font: inherit; border: none; border-radius: 32px; background: #182a2b; color: white; cursor: pointer }
+button:hover, .filters a:hover, .more:hover { background: #ad3b1c; color: white }
 .filters { gap: 8px; flex-wrap: wrap }
 .filters a, .secondary { color: inherit; background: transparent; border: 1px solid #bfc6bc }
 nav { min-width: 9em }
-header > form button, summary, .heading button { min-width: 8.5em; text-align: center }
+header > form button, .new-post, .heading button { min-width: 8.5em; text-align: center }
 .heading button { padding-inline: 8px; border: 1px solid transparent }
 .heading .secondary { border-color: #bfc6bc }
 button:disabled { cursor: progress }
@@ -36,11 +36,6 @@ time, .tags { font-weight: normal; color: #596763; font-size: 14px }
 .tags { margin-top: 14px; gap: 12px }
 .tags a::before { content: '#'; color: #b44021 }
 section p { padding-bottom: 20px; border-bottom: 1px solid #d3d6cd }
-details form { position: absolute; right: 0; top: 94%; z-index: 2; padding: 22px; width: min(390px,90vw); background: white; box-shadow: 0 12px 40px #10242520; border-radius: 12px }
-label, input:not([type=checkbox]), select { display: block; width: 100%; font: inherit; margin: 8px 0 16px }
-input:not([type=checkbox]), select, fieldset { padding: 10px; border: 1px solid #bfc6bc; border-radius: 6px }
-fieldset { margin: 0 0 18px }
-fieldset label { display: inline; font-size: 14px; white-space: nowrap }
 @media (max-width: 860px) {
   .gallery { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .detail { grid-template-columns: minmax(0,1fr) }
@@ -50,7 +45,7 @@ fieldset label { display: inline; font-size: 14px; white-space: nowrap }
   header { height: auto; padding: 18px 0; flex-wrap: wrap; gap: 16px }
   nav { order: 3; width: 100% }
   .heading { margin: 32px 0 24px }
-  .filters a, button, summary { padding: 10px 14px; font-size: 14px }
+  .filters a, button { padding: 10px 14px; font-size: 14px }
 }
 
 .byline { display: inline-flex; align-items: center; gap: 9px }
@@ -65,5 +60,4 @@ fieldset label { display: inline; font-size: 14px; white-space: nowrap }
 @media (max-width: 580px) {
   .filters { gap: 6px }
   .filters a { padding: 10px 13px }
-  fieldset label { display: inline-block; margin: 4px 6px 4px 0 }
 }

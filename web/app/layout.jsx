@@ -1,4 +1,5 @@
 import './style.css'
+import './composer.css'
 import { site } from './site'
 
 export const metadata = { metadataBase: site }
