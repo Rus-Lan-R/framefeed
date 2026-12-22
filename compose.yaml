@@ -2,7 +2,7 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local}
+      POSTGRES_PASSWORD: &db-password ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
@@ -18,7 +18,8 @@ services:
   api:
     build: ./api
     environment:
-      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-local}@db/postgres
+      DATABASE_URL: postgresql://postgres@db/postgres
+      PGPASSWORD: *db-password
       COMMENTS_URL: http://comments:8000
       ORIGIN: ${ORIGIN:-http://localhost:8080}
     depends_on:
