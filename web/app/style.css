@@ -18,11 +18,11 @@ h1 { font-size: clamp(46px,6.6vw,96px) }
 h2 { font-size: 32px }
 .gallery, .detail { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 48px 2vw }
 .detail { grid-template-columns: 1.75fr 1fr; gap: 5vw }
-.gallery article { content-visibility: auto; contain-intrinsic-size: auto 450px }
 .image, video { display: block; border-radius: 12px; overflow: hidden; background: #e5e6df; aspect-ratio: 4/5; width: 100% }
 img { display: block; width: 100%; height: 100%; object-fit: cover }
-.detail :is(img, video) { object-fit: contain; max-height: 72vh }
-.detail .image { aspect-ratio: auto }
+.detail .image img, .detail video { object-fit: contain; max-height: 72vh }
+.detail .image { max-height: 72vh }
+.detail video { aspect-ratio: 16/9; background: #182a2b }
 .meta { justify-content: space-between; font-weight: 600; margin-top: 16px; font-size: 14px }
 time, .tags { font-weight: normal; color: #596763; font-size: 14px }
 .tags { margin-top: 14px; gap: 12px }
@@ -44,4 +44,19 @@ fieldset label { display: inline; font-size: 14px; white-space: nowrap }
   nav { order: 3; width: 100% }
   .heading { margin: 32px 0 24px }
   .filters a, button, summary { padding: 10px 14px; font-size: 14px }
+}
+
+.byline { display: inline-flex; align-items: center; gap: 9px }
+.byline img, .profile { border-radius: 50%; width: 28px; height: 28px }
+.profile { width: 0.85em; height: 0.85em; margin-right: 0.2em; vertical-align: -0.08em }
+.image { position: relative }
+.play { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; color: #fff; background: #102425db; padding: 8px 12px; border-radius: 20px; font-size: 13px }
+.play::before { content: ''; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0 }
+.credit { display: inline-block; margin-top: 20px; font-size: 14px; color: #596763 }
+.pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 16px }
+.pager span:empty { display: none }
+@media (max-width: 580px) {
+  .filters { gap: 6px }
+  .filters a { padding: 10px 13px }
+  fieldset label { display: inline-block; margin: 4px 6px 4px 0 }
 }

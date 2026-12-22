@@ -1,10 +1,10 @@
 import { cookies, headers } from 'next/headers'
-import NextLink from 'next/link'
+import { cache } from 'react'
 import { notFound, redirect } from 'next/navigation'
 
-function Link(props) {
-  return <NextLink {...props} prefetch={false} />
-}
+import { Card, Link } from '../card'
+import Gallery from '../gallery'
+import { absolute, api } from '../site'
 
 function SessionButton({ children, source }) {
   const action = source ? `/api/session?source=${source}` : '/api/session'
@@ -41,25 +41,6 @@ function Composer({ user, categories }) {
   </details>
 }
 
-function Card({ post, categories, detail, priority }) {
-  const href = `/posts/${post.id}`
-  return <article>
-    {post.medium === 'video'
-      ? <video controls playsInline preload="none" aria-label={post.title} src={post.url} />
-      : <Link className="image" href={href}>
-          <img src={post.url} alt={post.title} loading={priority ? 'eager' : 'lazy'} />
-        </Link>}
-    <div className="meta">
-      <Link href={`/sources/${post.author_id}`}>{post.author}</Link>
-      <time dateTime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-GB',
-        { day: 'numeric', month: 'short', timeZone: 'UTC' })}</time>
-    </div>
-    {!detail && <h2><Link href={href}>{post.title}</Link></h2>}
-    <div className="tags">{categories.filter(c => post.categories.includes(c.id)).map(c =>
-      <Link key={c.id} href={`/sources/${c.id}`}>{c.name}</Link>)}</div>
-  </article>
-}
-
 function Comments({ items }) {
   return <section>
     <h2>Comments</h2>
@@ -68,8 +49,8 @@ function Comments({ items }) {
   </section>
 }
 
-export default async function Page({ params, searchParams }) {
-  const { path = [] } = await params
+const load = cache(async (pathname, cursor) => {
+  const path = pathname.split('/').slice(1).filter(Boolean)
   const [type, id] = path
   const personal = type === 'feed'
   const detail = type === 'posts'
@@ -78,13 +59,12 @@ export default async function Page({ params, searchParams }) {
     query.set(detail ? 'post' : 'source', id)
   } else if (personal && path.length === 1) query.set('personal', 'true')
   else if (path.length) notFound()
-  const { cursor } = await searchParams
   if (cursor && !detail) query.set('cursor', cursor)
 
   const token = (await cookies()).get('reader')?.value
   const deadline = Number((await headers()).get('x-render-until')) || Date.now() + 800
   const budget = Math.min(500, Math.max(1, deadline - Date.now() - 100))
-  const response = await fetch(`${process.env.API_URL || 'http://localhost:8000'}/api/page?${query}`, {
+  const response = await fetch(`${api}/api/page?${query}`, {
     cache: 'no-store',
     signal: AbortSignal.timeout(budget),
     headers: token ? { cookie: `reader=${encodeURIComponent(token)}` } : {},
@@ -92,10 +72,52 @@ export default async function Page({ params, searchParams }) {
   if (response.status === 401) redirect('/')
   if ([400, 404, 422].includes(response.status)) notFound()
   if (!response.ok) throw new Error('Page unavailable')
-  const { user, categories, source, posts, next, comments } = await response.json()
+  const data = await response.json()
+  const { source, posts } = data
   const title = source?.name ?? (detail ? posts[0].title : personal ? 'My feed' : 'Discover')
 
+  query.delete('cursor')
+  return { ...data, path: pathname, type, personal, detail, title, cursor, query: query.toString() }
+})
+
+async function readPage({ params, searchParams }) {
+  const { path = [] } = await params
+  const { cursor } = await searchParams
+  return load('/' + path.join('/'), cursor)
+}
+
+export async function generateMetadata(props) {
+  const { title, path, personal, detail, source, posts, cursor } = await readPage(props)
+  if (personal) return { title: 'Framefeed', robots: { index: false, follow: false } }
+  const first = posts[0]
+  const name = path === '/' ? 'Framefeed' : `${title} · Framefeed`
+  const description = detail
+    ? `${title}, a ${first.medium} shared by ${first.author}. See the post and discussion on Framefeed.`
+    : source ? `Browse photos and videos ${source.kind === 'author' ? 'shared by' : 'in'} ${title} on Framefeed.`
+    : 'Discover new photography and short films from the coast, mountains, forests and cities. Follow the people and places you love.'
+  const url = absolute(path + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''))
+  const image = first?.medium === 'video' ? first.preview : first?.url
+  const images = image ? [absolute(image)] : []
+  return {
+    title: name, description, alternates: { canonical: url },
+    openGraph: { title: name, description, url, siteName: 'Framefeed', type: 'website', images },
+    twitter: { card: 'summary_large_image', title: name, description, images },
+  }
+}
+
+export default async function Page(props) {
+  const { user, categories, source, posts, next, comments, type, detail, personal, title, query, path, cursor } = await readPage(props)
+  const post = posts[0]
+  const schema = detail ? {
+    '@context': 'https://schema.org', '@type': 'SocialMediaPosting',
+    headline: post.title, url: absolute(path), datePublished: post.published_at,
+    author: { '@type': 'Person', name: post.author, url: absolute('/sources/' + post.author_id) },
+    image: post.medium === 'photo' ? absolute(post.url) : post.preview && absolute(post.preview),
+    isBasedOn: post.credit || undefined,
+  } : null
+
   return <>
+    {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />}
     <header>
       <Link className="brand" href="/"><i />Framefeed</Link>
       <nav>
@@ -107,16 +129,16 @@ export default async function Page({ params, searchParams }) {
     <main>
       <div className="heading">
         <div><small>{source?.kind || (detail ? posts[0].medium : personal ? 'Following' : 'Recent work')}</small>
-          <h1>{title}</h1></div>
+          <h1>{source?.avatar && <img className="profile" src={source.avatar} alt="" />}{title}</h1></div>
         {source && <Follow user={user} source={source} />}
         {!type && <div className="filters">{categories.map(c => <Link key={c.id} href={`/sources/${c.id}`}>{c.name}</Link>)}</div>}
       </div>
-      <div className={detail ? 'detail' : 'gallery'}>
-        {posts.map((post, i) => <Card key={post.id} post={post} categories={categories} detail={detail} priority={i === 0} />)}
-        {detail && <Comments items={comments} />}
-      </div>
+      {detail ? <div className="detail">
+        <Card post={post} categories={categories} detail priority />
+        <Comments items={comments} />
+      </div> : <Gallery key={`${path}:${cursor || ''}`} path={path} initial={posts}
+        next={next} categories={categories} query={query} />}
       {!posts.length && <p>{personal ? 'Follow an author or a category to see their posts here.' : 'No posts yet.'} <Link href="/">Explore posts</Link></p>}
-      {next && <Link className="more" href={`?cursor=${encodeURIComponent(next)}`}>Older posts ↓</Link>}
     </main>
   </>
 }
