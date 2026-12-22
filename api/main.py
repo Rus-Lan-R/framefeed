@@ -29,6 +29,8 @@ async def lifespan(app):
         timeout=httpx.Timeout(pool=0.02, connect=0.05, write=0.03, read=0.15),
         limits=httpx.Limits(max_connections=10),
     ) as client:
+        # Cold starts can take longer than the request-time pool budget.
+        await pool.wait(timeout=10)
         async with pool.connection() as db:
             await db.execute(SCHEMA)
             if os.getenv("DEMO_CONTENT", "1") == "1":
