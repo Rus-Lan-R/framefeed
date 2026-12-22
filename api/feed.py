@@ -32,7 +32,7 @@ DETAIL = "SELECT id AS post_id, published_at FROM posts WHERE id = %(post)s"
 
 # Only fetch metadata for the final page, including the look-ahead row.
 CARDS = """
-    SELECT p.*, a.name AS author, ARRAY(
+    SELECT p.*, a.name AS author, a.avatar, ARRAY(
         SELECT source_id FROM source_posts
         WHERE post_id = p.id AND source_id <> p.author_id ORDER BY source_id
     ) AS categories

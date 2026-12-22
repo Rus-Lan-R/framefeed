@@ -12,6 +12,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 from pydantic import HttpUrl
 
+from demo import seed
 from feed import SCHEMA, cards, publish
 
 ORIGIN = os.getenv("ORIGIN", "http://localhost:8080")
@@ -30,6 +31,8 @@ async def lifespan(app):
     ) as client:
         async with pool.connection() as db:
             await db.execute(SCHEMA)
+            if os.getenv("DEMO_CONTENT", "1") == "1":
+                await seed(db)
         app.state.pool = pool
         app.state.comments = client
         yield
@@ -130,7 +133,7 @@ async def page_data(request, source_id, post_id, personal, cursor):
         source = None
         if source_id:
             source = await (await db.execute(
-                """SELECT id, name, kind, EXISTS (
+                """SELECT id, name, kind, avatar, EXISTS (
                        SELECT FROM follows WHERE reader_id = %s AND source_id = sources.id
                    ) AS following FROM sources WHERE id = %s""",
                 (user["id"] if user else None, source_id),
@@ -142,6 +145,18 @@ async def page_data(request, source_id, post_id, personal, cursor):
         if post_id and not data["posts"]:
             raise HTTPException(404, "Post not found")
         return dict(data, user=user, categories=categories, source=source)
+
+
+@app.get("/api/sitemap")
+async def sitemap():
+    async with app.state.pool.connection() as db:
+        rows = await db.execute("""
+            SELECT '/sources/' || id AS path FROM sources s
+            WHERE kind = 'category' OR EXISTS (SELECT FROM source_posts WHERE source_id = s.id)
+            UNION ALL
+            SELECT '/posts/' || id FROM (SELECT id FROM posts ORDER BY published_at DESC, id DESC LIMIT 10000) recent
+        """)
+        return [r["path"] for r in await rows.fetchall()]
 
 
 @app.get("/api/page")

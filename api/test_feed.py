@@ -8,7 +8,28 @@ import httpx
 import psycopg
 from psycopg.conninfo import make_conninfo
 
+from demo import seed
 from main import ORIGIN, app
+
+
+FIXTURES = """
+INSERT INTO sources (id, kind, name) VALUES
+    (1, 'author', 'Maya Cole'), (2, 'author', 'Theo Park'),
+    (3, 'category', 'Coast'), (4, 'category', 'Mountains'), (5, 'category', 'Dusk')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO posts (id, author_id, title, medium, url, published_at) VALUES
+    (1, 1, 'Low tide', 'photo', '/prints/tide.svg', now() - interval '2 days'),
+    (2, 2, 'Beyond the ridge', 'photo', '/prints/ridge.svg', now() - interval '1 day'),
+    (3, 1, 'The last ferry', 'photo', '/prints/ferry.svg', now() - interval '1 day')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO source_posts
+SELECT s, p.id, p.published_at
+FROM posts p JOIN (VALUES (1,1), (3,1), (2,2), (4,2), (5,2), (1,3), (3,3), (5,3))
+    AS seed(s, post) ON p.id = seed.post
+ON CONFLICT DO NOTHING;
+"""
 
 
 class FeedTests(unittest.IsolatedAsyncioTestCase):
@@ -20,8 +41,10 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
         await db.execute(f"CREATE SCHEMA {schema}")
         self.addAsyncCleanup(db.execute, f"DROP SCHEMA {schema} CASCADE")
         test_dsn = make_conninfo(dsn, options=f"-c search_path={schema}")
-        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_dsn))
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_dsn, DEMO_CONTENT="0"))
         await self.enterAsyncContext(app.router.lifespan_context(app))
+        async with app.state.pool.connection() as db:
+            await db.execute(FIXTURES)
         self.client = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url=ORIGIN, headers={"Origin": ORIGIN},
         ))
@@ -104,3 +127,39 @@ class FeedTests(unittest.IsolatedAsyncioTestCase):
             200, json=[], request=httpx.Request("GET", "http://comments/posts/1")
         )):
             self.assertEqual((await self.get(post=1))["comments"], [])
+
+    async def test_gallery_upgrade_and_reseed(self):
+        await self.follow(3)
+        async with app.state.pool.connection() as db:
+            await seed(db)
+            await seed(db)
+        posts = []
+        page = await self.get()
+        while True:
+            self.assertEqual(len(page['posts']), 20)
+            posts.extend(page['posts'])
+            if not page['next']:
+                break
+            self.assertLess(len(posts), 100)
+            page = await self.get(cursor=page['next'])
+        self.assertEqual(len({p['url'] for p in posts}), 100)
+        self.assertEqual(len({p['avatar'] for p in posts}), 16)
+        self.assertEqual(sum(p['medium'] == 'video' for p in posts), 3)
+        self.assertTrue(all(p['preview'] and p['credit'] and p['avatar'] for p in posts))
+        self.assertTrue((await self.get(source=3))['source']['following'])
+        new = await self.client.post('/api/posts', data={
+            'title': 'First upload', 'medium': 'photo', 'url': 'https://example.org/p.jpg',
+            'categories': [3], 'csrf': self.user['csrf'],
+        })
+        self.assertEqual(new.status_code, 303)
+        self.assertEqual((await self.get(personal=True))['posts'][0]['title'], 'First upload')
+
+    async def test_sitemap_excludes_private_and_empty_pages(self):
+        async with app.state.pool.connection() as db:
+            await seed(db)
+        paths = (await self.client.get('/api/sitemap')).json()
+        self.assertEqual(len(set(paths)), 122)
+        self.assertIn('/posts/100', paths)
+        self.assertIn('/sources/3', paths)
+        self.assertNotIn('/feed', paths)
+        self.assertNotIn(f"/sources/{self.user['id']}", paths)

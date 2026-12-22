@@ -39,19 +39,6 @@ CREATE INDEX IF NOT EXISTS timeline ON source_posts (source_id, published_at DES
 CREATE INDEX IF NOT EXISTS by_post ON source_posts (post_id);
 CREATE INDEX IF NOT EXISTS latest ON posts (published_at DESC, id DESC);
 
-INSERT INTO sources VALUES
-    (1, 'author', 'Maya Cole'), (2, 'author', 'Theo Park'),
-    (3, 'category', 'Coast'), (4, 'category', 'Mountains'), (5, 'category', 'Dusk')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO posts (id, author_id, title, medium, url, published_at) VALUES
-    (1, 1, 'Low tide', 'photo', '/prints/tide.svg', now() - interval '2 days'),
-    (2, 2, 'Beyond the ridge', 'photo', '/prints/ridge.svg', now() - interval '1 day'),
-    (3, 1, 'The last ferry', 'photo', '/prints/ferry.svg', now() - interval '1 day')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO source_posts
-SELECT s, p.id, p.published_at
-FROM posts p JOIN (VALUES (1,1), (3,1), (2,2), (4,2), (5,2), (1,3), (3,3), (5,3))
-    AS seed(s, post) ON p.id = seed.post
-ON CONFLICT DO NOTHING;
+ALTER TABLE sources ADD COLUMN IF NOT EXISTS avatar text;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS preview text;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS credit text;

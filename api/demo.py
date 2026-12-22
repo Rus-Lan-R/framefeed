@@ -1,0 +1,95 @@
+import os
+from pathlib import Path
+
+import httpx
+
+from gallery import AUTHORS, CATEGORIES, POSTS
+
+
+ASSETS = {}
+
+
+def media(name, remote):
+    ASSETS[name] = remote
+    if os.getenv("LOCAL_MEDIA") == "1":
+        return f"/stock/{name}"
+    return remote
+
+
+def photo(key, *, avatar=False, thumbnail=False):
+    size = "w=540&h=675" if thumbnail else "w=960&h=1200"
+    if avatar:
+        size = "w=96&h=96&crop=faces"
+    name = f"sm-{key}.webp" if thumbnail else f"{key}.webp"
+    return media(name, f"https://images.unsplash.com/photo-{key}?{size}&fit=crop&fm=webp&q=77")
+
+
+def clip(key):
+    fps = 30 if key == 1093662 else 25
+    url = media(f"{key}.mp4", f"https://videos.pexels.com/video-files/{key}/{key}-hd_1280_720_{fps}fps.mp4")
+    poster = media(f"{key}.jpg", f"https://images.pexels.com/videos/{key}/free-video-{key}.jpg?auto=compress&cs=tinysrgb&w=720")
+    return url, poster
+
+
+def records():
+    authors = [(i, name, photo(key, avatar=True)) for i, (name, key) in AUTHORS.items()]
+    rows = []
+    for post_id, author, _, title, key, original, _ in POSTS:
+        if original:
+            url = photo(key)
+            preview = photo(key, thumbnail=True)
+            credit = f"https://unsplash.com/photos/{original}"
+        else:
+            url, preview = clip(key)
+            credit = f"https://www.pexels.com/video/{key}/"
+        rows.append((post_id, author, title, 'photo' if original else 'video',
+                     url, preview, credit, len(POSTS) + 1 - post_id))
+    return authors, rows
+
+
+async def seed(db):
+    authors, rows = records()
+    async with db.cursor() as cur:
+        await cur.executemany("""
+            INSERT INTO sources(id, kind, name, avatar) VALUES (%s, 'author', %s, %s)
+            ON CONFLICT (id) DO UPDATE SET avatar = excluded.avatar
+            WHERE sources.avatar IS DISTINCT FROM excluded.avatar
+        """, authors)
+        await cur.executemany("""
+            INSERT INTO sources(id, kind, name) VALUES (%s, 'category', %s)
+            ON CONFLICT DO NOTHING
+        """, CATEGORIES.items())
+
+        # Reserve the last fixture ID on installations that started the sequence at 100.
+        await cur.execute("SELECT nextval('posts_id_seq') FROM posts_id_seq WHERE NOT is_called AND last_value = 100")
+        await cur.executemany("""
+            INSERT INTO posts(id, author_id, title, medium, url, preview, credit, published_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, now() - %s * interval '7 hours')
+            ON CONFLICT (id) DO UPDATE SET title = excluded.title, url = excluded.url,
+                preview = excluded.preview, credit = excluded.credit
+            WHERE posts.url LIKE '/prints/%%' OR
+                (posts.credit = excluded.credit AND (posts.url, posts.preview) IS DISTINCT FROM (excluded.url, excluded.preview))
+        """, rows)
+        await cur.executemany("""
+            INSERT INTO source_posts
+            SELECT unnest(%s::bigint[]), id, published_at FROM posts
+            WHERE id = %s AND credit IS NOT NULL ON CONFLICT DO NOTHING
+        """, [([author, *tags], post_id) for post_id, author, tags, *_ in POSTS])
+
+
+if __name__ == "__main__":
+    # Optional offline preview. Run once, then start the API with LOCAL_MEDIA=1.
+    records()
+    directory = Path(__file__).resolve().parents[1] / "web/public/stock"
+    directory.mkdir(parents=True, exist_ok=True)
+    with httpx.Client(timeout=20, follow_redirects=True) as client:
+        for name, url in ASSETS.items():
+            dest = directory / name
+            if not dest.exists():
+                response = client.get(url)
+                response.raise_for_status()
+                if not response.headers.get("content-type", "").startswith(("image/", "video/")):
+                    raise ValueError(f"Invalid media for {name}")
+                temp = dest.with_suffix(".part")
+                temp.write_bytes(response.content)
+                temp.replace(dest)

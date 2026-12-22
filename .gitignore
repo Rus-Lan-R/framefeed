@@ -5,3 +5,5 @@ node_modules/
 .next/
 *.log
 .DS_Store
+.seo-cache/
+web/public/stock/
