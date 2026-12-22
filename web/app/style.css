@@ -28,9 +28,8 @@ h2 { font-size: 32px }
 .detail { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); gap: 5vw }
 .image, video { display: block; border-radius: 12px; overflow: hidden; background: #e5e6df; aspect-ratio: 4/5; width: 100% }
 img { display: block; width: 100%; height: 100%; object-fit: cover }
-.detail .image img, .detail video { object-fit: contain; max-height: 72vh }
-.detail .image { max-height: 72vh }
-.detail video { aspect-ratio: 16/9; background: #182a2b }
+.detail .image, .detail video { max-height: 72vh }
+.detail video { object-fit: contain; aspect-ratio: 16/9; background: #182a2b }
 .meta { justify-content: space-between; font-weight: 600; margin-top: 16px; font-size: 14px }
 time, .tags { font-weight: normal; color: #596763; font-size: 14px }
 .tags { margin-top: 14px; gap: 12px }
